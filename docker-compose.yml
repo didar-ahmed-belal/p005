@@ -1,0 +1,99 @@
+services:
+  wiroko_web:
+    build:
+      context: .
+      dockerfile: ftp/Dockerfile
+    container_name: wiroko_web
+    entrypoint: []
+    volumes:
+      - .:/app
+      - ./media:/app/media
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    environment:
+      - DEBUG=True
+      - MEDIA_URL=/media/
+      - MEDIA_ROOT=/app/media
+    command: ["bash", "/app/entrypoint.sh", "web"]
+    networks:
+      - app_network    
+
+  redis:
+    image: redis:7
+    restart: always
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      timeout: 10s
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: ftp/Dockerfile
+    container_name: celery_worker
+    entrypoint: []
+    volumes:
+      - .:/app
+      - ./media:/app/media
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - wiroko_web
+    environment:
+      - MEDIA_URL=/media/
+      - MEDIA_ROOT=/app/media
+    command: ["bash", "/app/entrypoint.sh", "celery_worker"]
+    networks:
+      - app_network    
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: ftp/Dockerfile
+    container_name: celery_beat
+    entrypoint: []
+    volumes:
+      - .:/app
+      - ./media:/app/media
+    env_file:
+      - .env
+    depends_on:
+      - redis
+      - wiroko_web
+    environment:
+      - MEDIA_URL=/media/
+      - MEDIA_ROOT=/app/media
+    command: ["bash", "/app/entrypoint.sh", "celery_beat"]
+    networks:
+      - app_network    
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: wiroko_web_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./dist:/usr/share/nginx/html:ro
+      - ./staticfiles:/var/www/static:ro
+      - ./media:/var/www/media:ro
+    depends_on:
+      - wiroko_web
+    networks:
+      - app_network
+
+networks:
+  app_network:
+    driver: bridge

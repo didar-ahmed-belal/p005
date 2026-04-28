@@ -1,0 +1,40 @@
+# Python cache files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+venv/
+ENV/
+env/
+
+# SQLite databases
+*.sqlite3
+
+# Environment variables
+.env
+example.env
+
+# Django static files
+staticfiles/
+static/
+
+# Django media files
+media/*
+!media/sample   # keep sample if needed
+
+# Firebase credentials
+firebase_service_account.json
+
+# VS Code settings
+.vscode/
+
+# OS-specific files
+.DS_Store
+desktop.ini
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+*.log
